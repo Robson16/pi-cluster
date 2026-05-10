@@ -38,8 +38,6 @@ Cluster doméstico baseado em Raspberry Pi 3 B+ utilizando Docker Swarm para aut
 
 # 🌐 Portas Expostas
 
-Nenhuma porta pública está em conflito entre as stacks atuais.
-
 | Stacks | Porta pública | Modo | Observação |
 | ------ | ------------- | ---- | ---------- |
 | backup | 51515 | host | Kopia server |
@@ -253,7 +251,7 @@ Cada stack possui seu próprio `.env`.
 
 ---
 
-## Exemplo — `env/global.env`
+## Exemplo
 
 ```env
 TZ=America/Sao_Paulo
