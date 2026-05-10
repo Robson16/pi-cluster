@@ -1,0 +1,58 @@
+version: "3.8"
+
+services:
+  kopia:
+    image: kopia/kopia:latest
+    networks:
+      - proxy-net
+    environment:
+      - TZ=${TZ}
+      - KOPIA_PASSWORD=${KOPIA_PASSWORD}
+    command: >
+      server start
+      --insecure
+      --address=0.0.0.0:51515
+      --server-username=${KOPIA_USER}
+      --server-password=${KOPIA_SERVER_PASSWORD}
+    volumes:
+      - ${CLUSTER_DATA_PATH}/kopia/config:/app/config
+      - ${CLUSTER_DATA_PATH}/kopia/cache:/app/cache
+      - ${CLUSTER_DATA_PATH}/kopia/logs:/app/logs
+      - ${CLUSTER_DATA_PATH}:/source:ro
+      - nas_backups:/destino
+    ports:
+      - target: 51515
+        published: 51515
+        protocol: tcp
+        mode: host
+
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.role_backup == true
+
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 300M
+        reservations:
+          memory: 128M
+
+volumes:
+  nas_backups:
+    driver: local
+    driver_opts:
+      type: cifs
+      o: >
+        credentials=${NAS_CREDENTIALS},
+        vers=1.0,
+        uid=1000,
+        gid=1000,
+        iocharset=utf8
+      device: //${NAS_IP}/${NAS_SHARE}
+
+networks:
+  proxy-net:
+    external: true

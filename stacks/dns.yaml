@@ -1,0 +1,79 @@
+version: "3.8"
+
+services:
+  pihole:
+    image: pihole/pihole:latest
+    hostname: "{{.Node.Hostname}}-pihole"
+    networks:
+      - proxy-net
+    environment:
+      TZ: ${TZ}
+      WEBPASSWORD: ${PIHOLE_PASSWORD}
+      DNSMASQ_LISTENING: all
+    volumes:
+      - pihole_config:/etc/pihole
+      - dnsmasq_config:/etc/dnsmasq.d
+    ports:
+      - target: 53
+        published: 53
+        protocol: tcp
+        mode: host
+      - target: 53
+        published: 53
+        protocol: udp
+        mode: host
+      - target: 80
+        published: 8081
+        protocol: tcp
+        mode: host
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      mode: global
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 250M
+        reservations:
+          memory: 64M
+
+  orbital-sync:
+    image: mattwebbio/orbital-sync:latest
+    environment:
+      PRIMARY_HOST_BASE_URL: ${PRIMARY_PIHOLE_URL}
+      PRIMARY_HOST_PASSWORD: ${PRIMARY_PIHOLE_PASSWORD}
+      SECONDARY_HOST_1_BASE_URL: ${SECONDARY_PIHOLE_URL}
+      SECONDARY_HOST_1_PASSWORD: ${SECONDARY_PIHOLE_PASSWORD}
+      INTERVAL: ${ORBITAL_SYNC_INTERVAL}
+      SYNC_FLUSH: "true"
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.role_database == true
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 32M
+
+volumes:
+  pihole_config:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      device: ":${PIHOLE_CONFIG_PATH}"
+  dnsmasq_config:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      device: ":${PIHOLE_DNSMASQ_PATH}"
+
+networks:
+  proxy-net:
+    external: true

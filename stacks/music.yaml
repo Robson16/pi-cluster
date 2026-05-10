@@ -1,0 +1,54 @@
+version: "3.8"
+
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    networks:
+      - proxy-net
+    environment:
+      - TZ=${TZ}
+      - ND_BASEURL=${ND_BASEURL}
+      - ND_LOGLEVEL=${ND_LOGLEVEL}
+      - ND_SESSIONTIMEOUT=${ND_SESSIONTIMEOUT}
+      - ND_SCANSCHEDULE=${ND_SCANSCHEDULE}
+      - ND_LASTFM_ENABLED=${ND_LASTFM_ENABLED}
+      - ND_LASTFM_APIKEY=${ND_LASTFM_APIKEY}
+      - ND_LASTFM_SECRET=${ND_LASTFM_SECRET}
+    ports:
+      - target: 4533
+        published: 4533
+        protocol: tcp
+        mode: ingress
+    volumes:
+      - navidrome_data:/data
+      - nas_musicas:/music
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.role_media == true
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 350M
+        reservations:
+          memory: 128M
+
+volumes:
+  navidrome_data:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      device: ":${NAVIDROME_DATA_PATH}"
+  nas_musicas:
+    driver: local
+    driver_opts:
+      type: cifs
+      o: credentials=${NAS_CREDENTIALS},vers=1.0,uid=1000,gid=1000,iocharset=utf8,file_mode=0777,dir_mode=0777
+      device: //${NAS_IP}/${NAS_MUSIC_SHARE}
+
+networks:
+  proxy-net:
+    external: true

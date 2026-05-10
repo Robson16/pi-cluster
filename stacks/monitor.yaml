@@ -1,0 +1,81 @@
+version: "3.8"
+
+services:
+  dozzle:
+    image: amir20/dozzle:latest
+    networks:
+      - proxy-net
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - target: 8080
+        published: 9999
+        protocol: tcp
+        mode: host
+    deploy:
+      mode: global
+      placement:
+        constraints:
+          - node.labels.role_monitoring == true
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 64M
+        reservations:
+          memory: 32M
+
+  glances:
+    image: nicolargo/glances:3.4.0.3-full
+    environment:
+      - TZ=${TZ}
+      - GLANCES_OPT=${GLANCES_OPT}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /:/host:ro
+    ports:
+      - target: 61208
+        published: 61208
+        protocol: tcp
+        mode: host
+    deploy:
+      mode: global
+      placement:
+        constraints:
+          - node.labels.role_monitoring == true
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 64M
+
+  visualizer:
+    image: bretfisher/visualizer
+    networks:
+      - proxy-net
+    ports:
+      - target: 8080
+        published: 8088
+        protocol: tcp
+        mode: ingress
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+          - node.labels.role_monitoring == true
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 32M
+
+networks:
+  proxy-net:
+    external: true
