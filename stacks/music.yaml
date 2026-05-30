@@ -24,9 +24,6 @@ services:
       - nas_musicas:/music
     deploy:
       replicas: 1
-      placement:
-        constraints:
-          - node.labels.role_media == true
       restart_policy:
         condition: on-failure
       resources:
@@ -40,14 +37,14 @@ volumes:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      o: "addr=${NFS_DATA_SERVER},rw,nfsvers=3,nolock,soft,async"
       device: ":${NAVIDROME_DATA_PATH}"
   nas_musicas:
     driver: local
     driver_opts:
-      type: cifs
-      o: credentials=${NAS_CREDENTIALS},vers=1.0,uid=1000,gid=1000,iocharset=utf8,file_mode=0777,dir_mode=0777
-      device: //${NAS_IP}/${NAS_MUSIC_SHARE}
+      type: nfs
+      o: "addr=${NFS_MEDIA_SERVER},ro,nfsvers=3,nolock,soft,async"
+      device: ":${NFS_MUSIC_SHARE_PATH}"
 
 networks:
   proxy-net:

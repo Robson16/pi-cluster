@@ -10,9 +10,6 @@ services:
       - proxy-net
     deploy:
       replicas: 1
-      placement:
-        constraints:
-          - node.labels.role_proxy == true
       restart_policy:
         condition: on-failure
       resources:

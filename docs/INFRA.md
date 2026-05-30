@@ -52,7 +52,7 @@ O Kuma foi configurado para persistir dados no MariaDB. Devido a uma limitação
 ```yaml
 environment:
   - UPTIME_KUMA_DB_TYPE=mariadb
-  - UPTIME_KUMA_DB_HOSTNAME=192.168.1.250 # IP físico do banco
+  - UPTIME_KUMA_DB_HOSTNAME=<IP_DO_BANCO>
   - UPTIME_KUMA_DB_PORT=3306
   - UPTIME_KUMA_DB_NAME=uptime_kuma_db
   - UPTIME_KUMA_DB_USERNAME=kuma_user
@@ -75,14 +75,14 @@ services:
       - "81:81"   # Painel admin
       - "443:443" # HTTPS público
     environment:
-      DB_MYSQL_HOST: "192.168.1.250"
+      DB_MYSQL_HOST: "<IP_DO_BANCO>"
       DB_MYSQL_PORT: 3306
       DB_MYSQL_USER: "nginx_user"
       DB_MYSQL_PASSWORD: "SUA_SENHA_NPM"
       DB_MYSQL_NAME: "nginx"
     volumes:
-      - "/home/pi/cluster-data/npm/data:/data"
-      - "/home/pi/cluster-data/npm/letsencrypt:/etc/letsencrypt"
+      - "./npm/data:/data"
+      - "./npm/letsencrypt:/etc/letsencrypt"
     networks:
       - default
       - proxy-net
@@ -93,13 +93,13 @@ services:
 
 ## 5. Fluxo de Publicação de Novos Serviços
 
-Para publicar qualquer novo serviço (por exemplo `meu-app.robsonhrodrigues.com.br`):
+Para publicar qualquer novo serviço (por exemplo `app.exemplo.com`):
 
-1. No Cloudflare, aponte o subdomínio no tunnel para `http://192.168.1.101:80` (IP do master, porta do NPM).
+1. No Cloudflare, aponte o subdomínio no tunnel para `http://<IP_DO_MASTER>:80` (IP do master, porta do NPM).
 2. No Nginx Proxy Manager, crie um novo Proxy Host.
 
 ### Exemplo de configuração do Proxy Host
 
-- `Domain Name`: `meu-app.robsonhrodrigues.com.br`
+- `Domain Name`: `app.exemplo.com`
 - `Forward Hostname`: `nome_da_stack_servico` (DNS interno do Docker)
 - `Forward Port`: porta interna do container

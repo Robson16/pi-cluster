@@ -24,8 +24,8 @@ O sistema possui dois exaustores (fan_1 no GPIO 27 e fan_2 no GPIO 22) que opera
 
 O script garante alta disponibilidade de telemetria através da seguinte ordem de conexão MQTT:
 
-- **Tentativa 1 (127.0.0.1):** Tenta conexão local caso o Mosquitto esteja alocado pelo Swarm no próprio nó 2.
-- **Tentativa 2 (192.168.1.250):** Conecta via IP Virtual (Keepalived / Routing Mesh) garantindo que alcançará o broker independentemente do nó em que o container estiver rodando.
+- **Tentativa 1 (127.0.0.1):** Tenta conexão local caso o Mosquitto esteja alocado pelo Swarm no próprio nó.
+- **Tentativa 2 (<IP_VIP>):** Conecta via IP Virtual (Keepalived / Routing Mesh) garantindo que alcançará o broker independentemente do nó em que o container estiver rodando.
 
 ### Publicação de Dados
 

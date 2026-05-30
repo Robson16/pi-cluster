@@ -32,9 +32,9 @@ Configure um IP fixo no roteador ou diretamente no Pi:
 2. Adicione as seguintes linhas (ajuste conforme sua rede):
    ```
    interface eth0
-   static ip_address=192.168.1.103/24
-   static routers=192.168.1.1
-   static domain_name_servers=192.168.1.1
+   static ip_address=<IP_FIXO_DO_NÓ>/24
+   static routers=<IP_DO_GATEWAY>
+   static domain_name_servers=<IP_DO_SERVIDOR_DNS>
    ```
 3. Reinicie o serviço de rede: `sudo systemctl restart dhcpcd`.
 
@@ -61,7 +61,7 @@ No nó master, execute:
 docker swarm join-token worker
 ```
 
-Copie o comando gerado (exemplo: `docker swarm join --token SWMTKN-1-... 192.168.1.101:2377`).
+Copie o comando gerado (exemplo: `docker swarm join --token SWMTKN-1-... <IP_DO_MANAGER>:2377`).
 
 ### Juntar-se ao Swarm
 
@@ -108,17 +108,14 @@ sudo ufw allow 61208/tcp                 # Serviço adicional
 
 # Permitir tráfego da rede local
 sudo ufw allow from 192.168.1.0/24
-sudo ufw allow from 192.168.1.116
-sudo ufw allow from 192.168.1.115
 sudo ufw allow from 127.0.0.1
 
 # Regras de saída (Outgoing)
-sudo ufw allow out to 192.168.1.101
+sudo ufw allow out to <IP_DO_MASTER>
 sudo ufw allow out to 192.168.1.0/24 port 8266
 sudo ufw allow out to 192.168.1.0/24 port 6053
 sudo ufw allow out to 192.168.1.0/24
-sudo ufw allow out to 192.168.1.116
-sudo ufw allow out to 192.168.1.115
+sudo ufw allow out to <IP_DOS_SERVIÇOS_CRÍTICOS>
 
 # Ativar o firewall
 sudo ufw enable
@@ -155,7 +152,7 @@ vrrp_instance VI_1 {
         auth_pass senha_segura
     }
     virtual_ipaddress {
-        192.168.1.250
+        <IP_VIP>
     }
 }
 ```
@@ -193,7 +190,7 @@ deactivate
 
 ### Criar o Script de Monitoramento
 
-Edite `/home/pi/cluster_monitor/monitor.py` com o script Python. Ajuste o broker MQTT para o IP VIP (192.168.1.250) e tópicos para o novo nó (exemplo: `homeassistant/sensor/cluster_node_03/...`).
+Edite `/home/pi/cluster_monitor/monitor.py` com o script Python. Ajuste o broker MQTT para o IP VIP (`<IP_VIP>`) e tópicos para o novo nó (exemplo: `homeassistant/sensor/cluster_node_03/...`).
 
 ### Criar Serviço Systemd
 
@@ -230,7 +227,7 @@ Configure o Home Assistant para reconhecer o novo nó.
 
 ### Editar a Configuração
 
-No nó master, edite `/home/pi/cluster-data/homeassistant/configuration.yaml`. Adicione blocos para sensores e switches, ajustando nomes e tópicos (exemplo: `node_03`).
+No nó master, edite `:/mnt/HD/HD_a2/cluster-data/homeassistant/configuration.yaml`. Adicione blocos para sensores e switches, ajustando nomes e tópicos (exemplo: `node_03`).
 
 Exemplo:
 
@@ -264,9 +261,9 @@ Diferente de serviços web comuns, aprendemos que para o Home Assistant e Mosqui
 Regras de Ouro para o Novo Nó:
 Rede Host: No seu arquivo iot.yml, garanta que o serviço use network_mode: host ou mapeamento de portas com mode: host. Isso evita que o container se perca na rede virtual do Docker.
 
-Configuração do Cloudflare: Se o Home Assistant for movido para este novo nó, o destino no túnel da Cloudflare deve ser alterado para o IP fixo dele (Ex: [http://192.168.1.103:8123](http://192.168.1.103:8123)) e não o nome do container.
+Configuração do Cloudflare: Se o Home Assistant for movido para este novo nó, o destino no túnel da Cloudflare deve ser alterado para o IP fixo dele (Ex: `http://<IP_FIXO_DO_NÓ>:8123`) e não o nome do container.
 
-Broker MQTT: No Home Assistant, aponte o Broker MQTT para o IP VIP 192.168.1.250 ou para o IP fixo do nó onde o Mosquitto está rodando. O nome mosquitto não resolverá se os containers estiverem em rede host.
+Broker MQTT: No Home Assistant, aponte o Broker MQTT para o IP VIP (`<IP_VIP>`) ou para o IP fixo do nó onde o Mosquitto está rodando. O nome mosquitto não resolverá se os containers estiverem em rede host.
 
 Fase 6: Monitoramento Físico e Sensores
 (Mantenha os passos de Script Python e Systemd conforme sua versão anterior)

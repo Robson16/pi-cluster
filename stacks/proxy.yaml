@@ -9,15 +9,15 @@ services:
       - target: 80
         published: 80
         protocol: tcp
-        mode: host
+        mode: ingress
       - target: 81
         published: 81
         protocol: tcp
-        mode: host
+        mode: ingress
       - target: 443
         published: 443
         protocol: tcp
-        mode: host
+        mode: ingress
     environment:
       - DB_MYSQL_HOST=${DB_MYSQL_HOST}
       - DB_MYSQL_PORT=${DB_MYSQL_PORT}
@@ -46,13 +46,13 @@ volumes:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
       device: ":${NGINX_DATA_PATH}"
   nginx_letsencrypt:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
       device: ":${NGINX_LETSENCRYPT_PATH}"
 
 networks:

@@ -1,4 +1,4 @@
-# 🧠 Raspberry Pi Swarm Cluster
+﻿# 🧠 Raspberry Pi Swarm Cluster
 
 Cluster doméstico baseado em Raspberry Pi 3 B+ utilizando Docker Swarm para automação residencial, monitoramento, serviços multimídia, DNS local, backups e infraestrutura self-hosted.
 
@@ -8,12 +8,12 @@ Cluster doméstico baseado em Raspberry Pi 3 B+ utilizando Docker Swarm para aut
 
 ## Cluster Nodes
 
-| Node      | Hardware              | Função                              |
+| Node      | Hardware              | Função principal                     |
 | --------- | --------------------- | ----------------------------------- |
 | pi-node-1 | Raspberry Pi 3 B+ 1GB | Infraestrutura / Proxy / Management |
 | pi-node-2 | Raspberry Pi 3 B+ 1GB | IoT / Home Assistant                |
 | pi-node-3 | Raspberry Pi 3 B+ 1GB | Media Services                      |
-| pi-node-4 | Raspberry Pi 3 B+ 1GB | Databases                           |
+| pi-node-4 | Raspberry Pi 3 B+ 1GB | Database / Storage                  |
 | pi-node-5 | Raspberry Pi 3 B+ 1GB | Backup Services                     |
 
 ---
@@ -29,6 +29,7 @@ Cluster doméstico baseado em Raspberry Pi 3 B+ utilizando Docker Swarm para aut
 * Pi-hole
 * Navidrome
 * MariaDB
+* Adminer
 * Kopia
 * Glances
 * Dozzle
@@ -36,18 +37,20 @@ Cluster doméstico baseado em Raspberry Pi 3 B+ utilizando Docker Swarm para aut
 
 ---
 
-# 🌐 Portas Expostas
+# 🚀 Stacks Incluídas
 
-| Stacks | Porta pública | Modo | Observação |
-| ------ | ------------- | ---- | ---------- |
-| backup | 51515 | host | Kopia server |
-| database | 8082 | host | Adminer |
-| dns | 53 TCP / 53 UDP / 8081 | host | Pi-hole DNS / web UI |
-| iot | 1883 / 8123 | host | Mosquitto / Home Assistant |
-| monitor | 9999 / 61208 / 8088 | host / host / ingress | Dozzle / Glances / Visualizer |
-| music | 4533 | ingress | Navidrome |
-| proxy | 80 / 81 / 443 | host | Nginx Proxy Manager |
-| uptime | 3001 | ingress | Uptime Kuma |
+| Stack | Serviços | Portas expostas | Observações |
+| ----- | -------- | --------------- | ----------- |
+| `backup` | Kopia server | `51515` (host) | Backup de dados via NFS |
+| `database` | MariaDB, Adminer | `8082` (host) | Banco de dados e interface admin |
+| `dns` | Pi-hole primary/secondary, orbital-sync | `53` TCP/UDP, `8081` (host) | DNS local redundante |
+| `iot` | Mosquitto, Home Assistant | `1883`, `8123` (host) | MQTT e automação residencial |
+| `monitor` | Dozzle, Glances, Visualizer | `9999`, `61208` (host), `8088` (ingress) | Monitoramento de containers e nós |
+| `music` | Navidrome | `4533` (ingress) | Streaming de música |
+| `network` | Cloudflare Tunnel (`cloudflared`) | nenhum | Acesso remoto seguro |
+| `portainer` | Portainer CE + agent | `9000`, `9443`, `8000` (host) | Gerenciamento do Swarm |
+| `proxy` | Nginx Proxy Manager | `80`, `81`, `443` (ingress) | Reverse proxy e gerenciamento de certificados |
+| `uptime` | Uptime Kuma | `3001` (ingress) | Monitoramento de disponibilidade |
 
 ---
 
@@ -64,6 +67,7 @@ pi-cluster/
 │   ├── monitor.yaml
 │   ├── music.yaml
 │   ├── network.yaml
+│   ├── portainer.yaml
 │   ├── proxy.yaml
 │   └── uptime.yaml
 │
@@ -82,16 +86,18 @@ pi-cluster/
 │   ├── music.env.example
 │   ├── network.env
 │   ├── network.env.example
+│   ├── portainer.env
+│   ├── portainer.env.example
 │   ├── proxy.env
 │   ├── proxy.env.example
 │   ├── uptime.env
 │   └── uptime.env.example
 │
 ├── docs/
-│   ├── architecture.md
-│   ├── backup-strategy.md
-│   ├── node-labels.md
-│   └── disaster-recovery.md
+│   ├── CLUSTER-MONITOR-SERVICE.md
+│   ├── HOW-TO-ADD-NEW-NODES.md
+│   ├── INFRA.md
+│   └── TODO.md
 │
 └── README.md
 ```
@@ -102,92 +108,69 @@ pi-cluster/
 
 ## 📌 Node Roles
 
-### 🟦 pi-node-1 (Infrastructure)
+### 🟦 pi-node-1
 
-Serviços:
+Rótulos atuais: nenhum definido (`map[]`).
 
-* Portainer
-* Nginx Proxy Manager
-* Cloudflare Tunnel
-* Uptime Kuma
-* Glances
-* Dozzle
-
-Labels:
-
-```bash
-docker node update --label-add workload=medium pi-node-1
-docker node update --label-add role_proxy=true pi-node-1
-docker node update --label-add role_management=true pi-node-1
-docker node update --label-add role_monitoring=true pi-node-1
-```
+Função provável: manager/infrastructure, mas não há labels explícitos no Swarm.
 
 ---
 
-### 🟩 pi-node-2 (IoT)
+### 🟩 pi-node-2
 
-Serviços:
+Rótulos atuais: nenhum definido (`map[]`).
 
-* Home Assistant
-* Mosquitto
-* Pi-hole
-
-Labels:
-
-```bash
-docker node update --label-add workload=light pi-node-2
-docker node update --label-add role_homeassistant=true pi-node-2
-docker node update --label-add role_mqtt=true pi-node-2
-docker node update --label-add role_dns=true pi-node-2
-```
+Função provável: worker reserva, sem labels específicos para serviços.
 
 ---
 
-### 🟨 pi-node-3 (Media)
+### 🟨 pi-node-3
 
-Serviços:
+Rótulos atuais:
 
-* Navidrome
+* `role_dns=primary`
+* `role_proxy=true`
 
-Labels:
+Serviços principais esperados:
 
-```bash
-docker node update --label-add workload=medium pi-node-3
-docker node update --label-add role_media=true pi-node-3
-```
+* Pi-hole Primary
+* Proxy / serviços que dependem de `role_proxy`
 
 ---
 
-### 🟥 pi-node-4 (Database)
+### 🟥 pi-node-4
 
-Serviços:
+Rótulos atuais:
 
+* `role_dns=secondary`
+* `role_proxy=true`
+
+Serviços principais esperados:
+
+* Pi-hole Secondary
+* Proxy / serviços que dependem de `role_proxy`
+
+---
+
+### 🟪 pi-node-5
+
+Rótulos atuais:
+
+* `role_dns=sync`
+* `role_database=true`
+* `role_homeassistant=true`
+* `role_mqtt=true`
+* `role_proxy=true`
+* `role_storage=true`
+
+Serviços principais esperados:
+
+* Pi-hole Sync
 * MariaDB
-* PostgreSQL (futuro)
-* Redis (futuro)
-
-Labels:
-
-```bash
-docker node update --label-add workload=heavy pi-node-4
-docker node update --label-add role_database=true pi-node-4
-```
-
----
-
-### 🟪 pi-node-5 (Backup)
-
-Serviços:
-
-* Kopia
-* Restic (futuro)
-
-Labels:
-
-```bash
-docker node update --label-add workload=heavy pi-node-5
-docker node update --label-add role_backup=true pi-node-5
-```
+* Home Assistant
+* Mosquitto MQTT
+* Proxy / serviços com `role_proxy`
+* Armazenamento NFS / volumes de dados
 
 ---
 
@@ -197,7 +180,7 @@ docker node update --label-add role_backup=true pi-node-5
 
 Nenhum dado crítico deve permanecer no cartão SD dos Raspberry Pis.
 
-Toda persistência deve utilizar:
+Toda persistência utiliza:
 
 * NAS via NFS
 * NAS via CIFS/SMB
@@ -205,51 +188,19 @@ Toda persistência deve utilizar:
 
 ---
 
-# 🧮 Estrutura de Volumes
+## 🧠 Redes
 
-## NFS
+A maioria das stacks usa a rede externa `proxy-net`.
 
-Usado para:
-
-* Home Assistant
-* Mosquitto
-* Navidrome
-* Databases
-
-Exemplo:
-
-```yaml
-driver_opts:
-  type: nfs
-  o: addr=${NFS_SERVER},rw,nolock,soft,async
-  device: ":${HA_CONFIG_PATH}"
-```
+O `portainer` também usa a rede overlay `portainer_agent_network`.
 
 ---
 
-## CIFS
+# ⚙️ Variáveis de Ambiente
 
-Usado para:
+Cada stack tem um arquivo `.env` correspondente.
 
-* Backups Kopia
-* Shares SMB do NAS
-
-Exemplo:
-
-```yaml
-driver_opts:
-  type: cifs
-  o: credentials=${NAS_CREDENTIALS},vers=1.0,uid=1000,gid=1000,iocharset=utf8
-  device: //${NAS_IP}/${NAS_SHARE}
-```
-
----
-
-# ⚙️ Padronização de Variáveis
-
-Cada stack possui seu próprio `.env`.
-
----
+> Não armazene credenciais reais em repositórios públicos. Use os arquivos `*.env.example` como modelo e mantenha os arquivos `.env` fora do controle de versão.
 
 ## Exemplo
 
@@ -258,243 +209,3 @@ TZ=America/Sao_Paulo
 PUID=1000
 PGID=1000
 ```
-
----
-
-## Exemplo — `env/iot.env`
-
-```env
-NFS_SERVER=192.168.1.101
-
-HA_CONFIG_PATH=/home/pi/cluster-data/homeassistant
-
-MOSQUITTO_CONFIG_PATH=/home/pi/cluster-data/mosquitto/config
-MOSQUITTO_DATA_PATH=/home/pi/cluster-data/mosquitto/data
-MOSQUITTO_LOG_PATH=/home/pi/cluster-data/mosquitto/log
-```
-
----
-
-## Exemplo — `env/backup.env`
-
-```env
-CLUSTER_DATA_PATH=/home/pi/cluster-data
-
-NAS_IP=192.168.1.100
-NAS_SHARE=Backups
-NAS_CREDENTIALS=/home/pi/cluster-data/.nascredentials
-
-KOPIA_PASSWORD=CHANGE_ME
-KOPIA_USER=admin
-KOPIA_SERVER_PASSWORD=CHANGE_ME
-```
-
----
-
-# 🛡️ Estratégia de Memória
-
-## zRAM
-
-Todos os nós utilizam zRAM para evitar OOM Killer e reduzir escrita em SD cards.
-
-Instalação:
-
-```bash
-sudo apt install zram-tools -y
-```
-
----
-
-## Configuração Recomendada
-
-Arquivo:
-
-```bash
-/etc/default/zramswap
-```
-
-Configuração:
-
-```bash
-PERCENT=75
-ALGO=zstd
-```
-
----
-
-## Desabilitar Swap em SD
-
-```bash
-sudo systemctl disable dphys-swapfile
-sudo rm /var/swap
-```
-
----
-
-# 📊 Limites de Recursos
-
-Todos os serviços devem possuir `limits` e `reservations`.
-
-Exemplo:
-
-```yaml
-deploy:
-  resources:
-    limits:
-      memory: 512M
-    reservations:
-      memory: 128M
-```
-
----
-
-# 🔍 Observabilidade
-
-## Serviços de Monitoramento
-
-| Serviço     | Função              |
-| ----------- | ------------------- |
-| Glances     | Métricas do host    |
-| Dozzle      | Logs Docker         |
-| Uptime Kuma | Monitoramento       |
-| Portainer   | Gerenciamento Swarm |
-
----
-
-# 📜 Logs Docker
-
-## Configuração Recomendada
-
-Arquivo:
-
-```bash
-/etc/docker/daemon.json
-```
-
-Conteúdo:
-
-```json
-{
-  "log-driver": "json-file",
-  "log-opts": {
-    "max-size": "10m",
-    "max-file": "3"
-  }
-}
-```
-
-Aplicar:
-
-```bash
-sudo systemctl restart docker
-```
-
----
-
-# 🔐 Segurança
-
-## Boas práticas
-
-* Nunca subir `.env` reais para GitHub
-* Utilizar `.env.example`
-* Utilizar senhas fortes
-* Limitar exposição de portas
-* Utilizar Cloudflare Tunnel
-* Separar serviços críticos por labels
-
----
-
-# ☁️ Estratégia de Backup
-
-## Kopia
-
-Objetivos:
-
-* snapshots automáticos
-* versionamento
-* recuperação rápida
-* backup centralizado
-
----
-
-## Estratégia 3-2-1
-
-| Regra     | Implementação               |
-| --------- | --------------------------- |
-| 3 cópias  | produção + NAS + externo    |
-| 2 mídias  | NAS + armazenamento externo |
-| 1 offsite | Backblaze/HD externo        |
-
----
-
-# 🚀 Roadmap
-
-## Fase 1 — Estabilidade
-
-* [x] Docker Swarm
-* [x] Portainer
-* [x] zRAM
-* [x] Labels
-* [x] Limits/Reservations
-
----
-
-## Fase 2 — Storage
-
-* [x] NFS
-* [x] CIFS
-* [x] RAID 1 no NAS
-* [ ] Migração completa para NFS/CIFS
-* [ ] Centralização de volumes
-
----
-
-## Fase 3 — Alta Disponibilidade
-
-* [ ] Adicionar 3 novos Pis
-* [ ] 3 Managers
-* [ ] Redistribuição de serviços
-* [ ] Healthchecks
-
----
-
-## Fase 4 — Expansão
-
-* [ ] Zigbee2MQTT
-* [ ] ESPHome
-* [ ] PostgreSQL
-* [ ] Grafana
-* [ ] Prometheus
-
----
-
-# 📌 Filosofia do Projeto
-
-Este cluster foi projetado com foco em:
-
-* baixo consumo energético
-* alta resiliência
-* modularidade
-* self-hosting
-* automação residencial
-* observabilidade
-* escalabilidade horizontal
-* baixo custo
-* redução de escrita em SD cards
-
----
-
-# 🧠 Aprendizados
-
-* Raspberry Pi 3 ainda é extremamente capaz com otimizações corretas
-* zRAM é essencial em ambientes de 1GB RAM
-* labels do Swarm facilitam muito manutenção
-* Home Assistant requer host networking
-* storage centralizado simplifica recuperação
-* limits/reservations evitam colapsos do cluster
-
----
-
-# 📄 Licença
-
-Projeto pessoal de estudos e self-hosting.

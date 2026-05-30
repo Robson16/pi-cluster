@@ -14,9 +14,6 @@ services:
         mode: host
     deploy:
       mode: global
-      placement:
-        constraints:
-          - node.labels.role_monitoring == true
       restart_policy:
         condition: on-failure
       resources:
@@ -40,9 +37,6 @@ services:
         mode: host
     deploy:
       mode: global
-      placement:
-        constraints:
-          - node.labels.role_monitoring == true
       restart_policy:
         condition: on-failure
       resources:
@@ -67,7 +61,6 @@ services:
       placement:
         constraints:
           - node.role == manager
-          - node.labels.role_monitoring == true
       restart_policy:
         condition: on-failure
       resources:

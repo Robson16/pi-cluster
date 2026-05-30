@@ -11,27 +11,25 @@ services:
     command: >
       server start
       --insecure
-      --address=0.0.0.0:51515
+      --address=0.0.0.0:${KOPIA_PORT}
       --server-username=${KOPIA_USER}
       --server-password=${KOPIA_SERVER_PASSWORD}
     volumes:
-      - ${CLUSTER_DATA_PATH}/kopia/config:/app/config
-      - ${CLUSTER_DATA_PATH}/kopia/cache:/app/cache
-      - ${CLUSTER_DATA_PATH}/kopia/logs:/app/logs
-      - ${CLUSTER_DATA_PATH}:/source:ro
-      - nas_backups:/destino
+      - /home/pi/cluster-data/kopia/config:/app/config
+      - /home/pi/cluster-data/kopia/cache:/app/cache
+      - /home/pi/cluster-data/kopia/logs:/app/logs
+      - /home/pi/cluster-data:/source:ro
+      - cluster_backup:/backup
     ports:
-      - target: 51515
-        published: 51515
+      - target: ${KOPIA_PORT}
+        published: ${KOPIA_PORT}
         protocol: tcp
         mode: host
-
     deploy:
       replicas: 1
       placement:
         constraints:
-          - node.labels.role_backup == true
-
+          - node.labels.storage == true
       restart_policy:
         condition: on-failure
       resources:
@@ -41,17 +39,12 @@ services:
           memory: 128M
 
 volumes:
-  nas_backups:
+  cluster_backup:
     driver: local
     driver_opts:
-      type: cifs
-      o: >
-        credentials=${NAS_CREDENTIALS},
-        vers=1.0,
-        uid=1000,
-        gid=1000,
-        iocharset=utf8
-      device: //${NAS_IP}/${NAS_SHARE}
+      type: nfs
+      o: "addr=${NFS_BACKUP_SERVER},rw,nfsvers=3,nolock,tcp"
+      device: ":${NFS_BACKUP_PATH}"
 
 networks:
   proxy-net:

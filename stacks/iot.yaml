@@ -5,7 +5,7 @@ services:
     image: eclipse-mosquitto:latest
     hostname: mosquitto
     networks:
-      - host_network
+      - proxy-net
     ports:
       - target: 1883
         published: 1883
@@ -31,8 +31,9 @@ services:
   homeassistant:
     image: lscr.io/linuxserver/homeassistant:latest
     hostname: homeassistant
+    network_mode: host
     networks:
-      - host_network
+      - proxy-net
     ports:
       - target: 8123
         published: 8123
@@ -64,28 +65,27 @@ volumes:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,tcp,rsize=8192,wsize=8192,timeo=14,soft"
       device: ":${HA_CONFIG_PATH}"
   mosquitto_config:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,tcp,rsize=8192,wsize=8192,timeo=14,soft"
       device: ":${MOSQUITTO_CONFIG_PATH}"
   mosquitto_data:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,tcp,rsize=8192,wsize=8192,timeo=14,soft"
       device: ":${MOSQUITTO_DATA_PATH}"
   mosquitto_log:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,tcp,rsize=8192,wsize=8192,timeo=14,soft"
       device: ":${MOSQUITTO_LOG_PATH}"
 
 networks:
-  host_network:
+  proxy-net:
     external: true
-    name: host

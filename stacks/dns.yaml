@@ -1,9 +1,9 @@
 version: "3.8"
 
 services:
-  pihole:
+  pihole_primary:
     image: pihole/pihole:latest
-    hostname: "{{.Node.Hostname}}-pihole"
+    hostname: "{{.Node.Hostname}}-primary-pihole"
     networks:
       - proxy-net
     environment:
@@ -11,8 +11,8 @@ services:
       WEBPASSWORD: ${PIHOLE_PASSWORD}
       DNSMASQ_LISTENING: all
     volumes:
-      - pihole_config:/etc/pihole
-      - dnsmasq_config:/etc/dnsmasq.d
+      - pihole_pri_config:/etc/pihole
+      - dnsmasq_pri_config:/etc/dnsmasq.d
     ports:
       - target: 53
         published: 53
@@ -29,17 +29,58 @@ services:
     cap_add:
       - NET_ADMIN
     deploy:
-      mode: global
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.role_dns == primary
       restart_policy:
         condition: on-failure
       resources:
         limits:
           memory: 250M
-        reservations:
-          memory: 64M
+
+  pihole_secondary:
+    image: pihole/pihole:latest
+    hostname: "{{.Node.Hostname}}-secondary-pihole"
+    networks:
+      - proxy-net
+    environment:
+      TZ: ${TZ}
+      WEBPASSWORD: ${PIHOLE_PASSWORD}
+      DNSMASQ_LISTENING: all
+    volumes:
+      - pihole_sec_config:/etc/pihole
+      - dnsmasq_sec_config:/etc/dnsmasq.d
+    ports:
+      - target: 53
+        published: 53
+        protocol: tcp
+        mode: host
+      - target: 53
+        published: 53
+        protocol: udp
+        mode: host
+      - target: 80
+        published: 8081
+        protocol: tcp
+        mode: host
+    cap_add:
+      - NET_ADMIN
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.role_dns == secondary
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 250M
 
   orbital-sync:
     image: mattwebbio/orbital-sync:latest
+    networks:
+      - proxy-net
     environment:
       PRIMARY_HOST_BASE_URL: ${PRIMARY_PIHOLE_URL}
       PRIMARY_HOST_PASSWORD: ${PRIMARY_PIHOLE_PASSWORD}
@@ -51,28 +92,38 @@ services:
       replicas: 1
       placement:
         constraints:
-          - node.labels.role_database == true
+          - node.labels.role_dns == sync
       restart_policy:
         condition: on-failure
       resources:
         limits:
           memory: 128M
-        reservations:
-          memory: 32M
 
 volumes:
-  pihole_config:
+  pihole_pri_config:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
-      device: ":${PIHOLE_CONFIG_PATH}"
-  dnsmasq_config:
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
+      device: ":${PIHOLE_PRI_CONFIG_PATH}"
+  dnsmasq_pri_config:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=${NFS_SERVER},rw,nolock,soft,async
-      device: ":${PIHOLE_DNSMASQ_PATH}"
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
+      device: ":${PIHOLE_PRI_DNSMASQ_PATH}"
+  pihole_sec_config:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
+      device: ":${PIHOLE_SEC_CONFIG_PATH}"
+  dnsmasq_sec_config:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
+      device: ":${PIHOLE_SEC_DNSMASQ_PATH}"
 
 networks:
   proxy-net:

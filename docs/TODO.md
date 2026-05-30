@@ -1,35 +1,47 @@
 # 📑 Plano de Expansão e Estabilização: Cluster Node-N
 
-**Status Atual:** 2 Nós (Pi 3 1GB)  
-**Meta:** 5 Nós (Alta Disponibilidade) + Storage Centralizado no NAS
+**Status Atual:** 5 Nós (Pi 3 1GB)  
+**Meta:** Alta Disponibilidade + Storage Centralizado no NAS + Saúde Térmica
 
-## 🟩 Checklist de Execução (Ordem de Prioridade)
+## 🟩 Checklist de Execução (Por Stack)
 
-### [ ] Fase 1: Storage & Resiliência (NAS)
+### [x] Backup (Kopia)
 - [x] Instalação de novos HDs e configuração de RAID 1 no DNS-320L.
-- [ ] Migração da pasta cluster-data do Pi-Master para o NAS.
-- [ ] Atualização dos volumes das Stacks no Portainer (NFS/CIFS).
+- [x] Atualização dos volumes das Stacks no Portainer (NFS/CIFS).
+- [x] Configurar Kopia para ler a pasta do NAS onde está a cluster-data.
+- [x] Agendar snapshots a cada 6 horas.
+- [ ] Implementar regra 3-2-1: segundo repositório (Backblaze ou HD USB no NAS).
 
-### [ ] Fase 2: Estabilidade e Defesa (OOM Killer)
-- [ ] Implementação de limits e reservations em todas as Stacks.
-- [ ] Configuração de healthchecks nos serviços críticos (HA, MQTT, MariaDB).
+### [ ] Database (MariaDB)
+- [x] Implementação de limits e reservations.
+- [ ] Configuração de healthcheck.
 
-### [ ] Fase 3: Padronização Genérica (Node-N)
-- [ ] Renomeação do pi-master para pi-node-1.
-- [x] Renomeação do pi-worker para pi-node-2.
-- [ ] Implementação de labels nos nós.
+### [ ] Proxy & Uptime
+- [x] Implementação de limits e reservations em ambos.
+- [ ] Corrigir comunicação com MariaDB.
 
-```bash
-docker node update --label-add workload=light pi-node-1 &&
-docker node update --label-add workload=light pi-node-2 &&
-docker node update --label-add workload=medium pi-node-3 &&
-docker node update --label-add workload=heavy pi-node-4 &&
-docker node update --label-add workload=heavy pi-node-5
-```
+### [ ] DNS (Pi-hole)
+- [ ] Verificar configuração de Pi-hole Primary e Secondary.
+- [ ] Confirmar que ambos os Pi-hole estão funcionando corretamente.
+- [ ] Testar failover entre instâncias de Pi-hole.
 
-### [ ] Fase 4: Expansão do Cluster
-- [ ] Provisionamento dos novos nós Pi 3 (pi-node-3).
-- [ ] Promoção dos nós a managers (quórum de 3).
+### [ ] IoT (Home Assistant + Mosquitto MQTT)
+- [x] Implementação de limits e reservations.
+- [ ] Configuração de healthcheck no MQTT.
+- [ ] Verificar persistência de tópicos MQTT.
+
+### [ ] Monitor (Dozzle + Glances + cluster-monitor.service)
+- [x] Implementação de limits e reservations.
+- [x] Verificar se cluster-monitor.service está habilitado para boot automático.
+- [x] Confirmar que thermistor I2C está funcionando.
+- [x] Testar rampa térmica dos exaustores (fan_1 e fan_2).
+
+### [x] Music (Navidrome)
+- [x] Implementação de limits e reservations.
+
+### [ ] Network (Nginx Proxy Manager + Cloudflare Tunnel)
+- [x] Implementação de limits e reservations.
+- [ ] Configuração de healthcheck no Nginx.
 
 ## 🛠️ Instruções Técnicas
 
@@ -40,10 +52,10 @@ O objetivo é que nenhum Pi guarde dados essenciais no cartão SD.
 1. Formate os HDs novos no D-Link como RAID 1.
 2. Crie um compartilhamento SMB/CIFS chamado cluster-data.
 3. No Master, use o comando `rsync -avz /home/pi/cluster-data/ /caminho/do/nas/` para mover os dados mantendo permissões.
-4. No Portainer, altere os volumes das Stacks de local para o driver cifs, apontando para o IP 192.168.1.100.
+4. No Portainer, altere os volumes das Stacks de local para o driver cifs, apontando para o IP do NAS (`<IP_DO_NAS>`).
 
 ### 2. Blindagem de Memória (Limits)
-Evita que o Pi 3 trave quando o Navidrome ou Maloja consumirem muita RAM.
+Evita que o Pi 3 trave quando o Navidrome consumir muita RAM.
 
 **Como fazer:** No Editor de Stacks do Portainer, insira o bloco abaixo dentro de cada serviço:
 
@@ -76,207 +88,12 @@ O Kopia deve ser o seu "seguro de vida".
 - Agende snapshots a cada 6 horas.
 - Regra 3-2-1: Configure um segundo repositório (ex: Backblaze ou um HD USB na porta do NAS) para ter uma cópia fora do sistema principal.
 
-## 🔐 Fase 5: Padronização de Variáveis de Ambiente
+## 🧭 Roadmap
 
-### 🎯 Objetivo
-
-* Centralizar configurações
-* Evitar hardcode em stacks
-* Facilitar manutenção e migração
-* Proteger dados sensíveis (senhas, tokens)
+### Fase 2
+- [x] Migração completa para NFS/CIFS
+- [x] Centralização de volumes
+- [ ] Configuração de políticas e snapshots automáticos no Kopia
 
 ---
 
-## 📁 Estrutura recomendada
-
-Criar um diretório padrão no cluster:
-
-```bash
-/home/pi/cluster-config/
-```
-
-Organizar por serviço:
-
-```bash
-cluster-config/
-├── global.env
-├── pihole.env
-├── cloudflare.env
-├── kopia.env
-├── media.env
-├── iot.env
-```
-
----
-
-## 🌍 Arquivo global (compartilhado)
-
-`global.env`
-
-```env
-TZ=America/Sao_Paulo
-PUID=1000
-PGID=1000
-```
-
-👉 Usado por praticamente todos os serviços.
-
----
-
-## 🌐 DNS (Pi-hole)
-
-`pihole.env`
-
-```env
-TZ=America/Sao_Paulo
-PIHOLE_PASSWORD=admin
-
-PRIMARY_PIHOLE=http://192.168.1.101:8081
-SECONDARY_PIHOLE=http://192.168.1.102:8081
-```
-
----
-
-## ☁️ Cloudflare Tunnel
-
-`cloudflare.env`
-
-```env
-TUNNEL_TOKEN=SEU_TOKEN_AQUI
-```
-
-⚠️ Nunca deixar token direto no YAML.
-
----
-
-## 💾 Backup (Kopia)
-
-`kopia.env`
-
-```env
-TZ=America/Sao_Paulo
-KOPIA_PASSWORD=mestre
-KOPIA_USER=admin
-KOPIA_SERVER_PASSWORD=senha_forte
-```
-
----
-
-## 🎵 Mídia
-
-`media.env`
-
-```env
-TZ=America/Sao_Paulo
-ND_LOGLEVEL=info
-ND_SESSIONTIMEOUT=24h
-```
-
----
-
-## 🏠 IoT
-
-`iot.env`
-
-```env
-TZ=America/Sao_Paulo
-PUID=1000
-PGID=1000
-```
-
----
-
-## ⚙️ Como usar nas Stacks
-
-Dentro do `docker-compose.yml`:
-
-```yaml
-env_file:
-  - /home/pi/cluster-config/global.env
-  - /home/pi/cluster-config/iot.env
-```
-
----
-
-## ⚠️ Boas práticas IMPORTANTES
-
-### 🔹 1. Não misturar env com YAML
-
-Evite isso:
-
-```yaml
-environment:
-  - PASSWORD=123
-```
-
-Prefira sempre `.env`.
-
----
-
-### 🔹 2. Controle de permissões
-
-```bash
-chmod 600 *.env
-```
-
-👉 Protege senhas e tokens.
-
----
-
-### 🔹 3. Backup dos envs
-
-Inclua no Kopia:
-
-```bash
-/home/pi/cluster-config
-```
-
-👉 Sem isso, você perde toda configuração do cluster.
-
----
-
-### 🔹 4. Padronização de nomes
-
-Sempre usar:
-
-* UPPERCASE
-* underscore `_`
-* nomes claros
-
-Ex:
-
-* `PIHOLE_PASSWORD`
-* `KOPIA_SERVER_PASSWORD`
-
----
-
-### 🔹 5. Separar sensível de não sensível (opcional avançado)
-
-Se quiser evoluir depois:
-
-```bash
-global.env
-secrets.env
-```
-
----
-
-## 🚀 Evolução futura (opcional)
-
-Quando quiser subir o nível:
-
-* Migrar para Docker Secrets (Swarm)
-* Integrar com Vault
-* Versionar configs no Git (sem secrets)
-
----
-
-## 🏁 Resultado esperado
-
-* YAMLs mais limpos
-* Menos erro humano
-* Migração simples entre nodes
-* Segurança melhorada
-* Infra mais profissional
-
----
