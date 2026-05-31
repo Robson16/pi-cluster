@@ -227,7 +227,7 @@ Configure o Home Assistant para reconhecer o novo nó.
 
 ### Editar a Configuração
 
-No nó master, edite `:/mnt/HD/HD_a2/cluster-data/homeassistant/configuration.yaml`. Adicione blocos para sensores e switches, ajustando nomes e tópicos (exemplo: `node_03`).
+No nó master, edite `:/home/pi/cluster-data/homeassistant/configuration.yaml`. Adicione blocos para sensores e switches, ajustando nomes e tópicos (exemplo: `node_03`).
 
 Exemplo:
 
