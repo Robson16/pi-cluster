@@ -1,0 +1,265 @@
+views:
+  - title: Infraestrutura
+    path: infraestrutura
+    icon: mdi:server-network
+    type: sections
+    badges:
+      - entity: sensor.temperatura_cluster_case
+        name: Temperatura Cluster Case
+        icon: mdi:thermometer
+    header:
+      card:
+        type: markdown
+        content: "# HomeLab"
+        text_only: true
+      layout: center
+      badges_position: bottom
+      badges_wrap: wrap
+    background:
+      opacity: 33
+      alignment: center
+      size: cover
+      repeat: no-repeat
+      attachment: fixed
+      image:
+        media_content_id: media-source://image_upload/22f3bf3de23ee79b5a9ad8510dc31382
+        media_content_type: image/jpeg
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: Cluster Case
+            icon: mdi:server
+          - type: gauge
+            entity: sensor.temperatura_cluster_case
+            name: Temperatura Interna
+            min: 20
+            max: 50
+            needle: true
+            severity:
+              green: 0
+              yellow: 35
+              red: 42
+          - type: history-graph
+            entities:
+              - entity: sensor.temperatura_cluster_case
+            hours_to_show: 12
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: switch.cluster_exaustor_1
+                name: Exaustor 1
+                icon: mdi:fan
+              - type: tile
+                entity: switch.cluster_exaustor_2
+                name: Exaustor 2
+                icon: mdi:fan
+              - type: tile
+                entity: sensor.pressao_cluster_case
+                name: Pressão Atmosférica
+                icon: mdi:gauge
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pi Node 1
+            icon: mdi:raspberry-pi
+            heading_style: title
+          - type: gauge
+            entity: sensor.pi_node_1_cpu_thermal_0_temperature
+            name: CPU
+            min: 30
+            max: 80
+            needle: true
+            severity:
+              green: 0
+              yellow: 60
+              red: 70
+          - type: history-graph
+            entities:
+              - entity: sensor.pi_node_1_cpu_thermal_0_temperature
+            hours_to_show: 12
+          - type: entities
+            entities:
+              - entity: binary_sensor.pi_node_1_cliente
+                name: Online
+              - entity: sensor.pi_node_1_cpu_usage
+                name: CPU %
+              - entity: sensor.pi_node_1_memory_usage
+                name: RAM %
+              - entity: sensor.pi_node_1_containers_active
+                name: Containers
+              - entity: sensor.pi_node_1_host_disk_usage
+                name: Disco %
+              - entity: sensor.pi_node_1_uptime
+                name: Uptime
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pi Node 2
+            icon: mdi:raspberry-pi
+            heading_style: title
+          - type: gauge
+            entity: sensor.pi_node_2_cpu_thermal_0_temperature
+            name: CPU
+            min: 30
+            max: 80
+            needle: true
+            severity:
+              green: 0
+              yellow: 60
+              red: 70
+          - type: history-graph
+            entities:
+              - entity: sensor.pi_node_2_cpu_thermal_0_temperature
+            hours_to_show: 12
+          - type: entities
+            entities:
+              - entity: binary_sensor.pi_node_2_cliente
+                name: Online
+              - entity: sensor.pi_node_2_cpu_usage
+                name: CPU %
+              - entity: sensor.pi_node_2_memory_usage
+                name: RAM %
+              - entity: sensor.pi_node_2_containers_active
+                name: Containers
+              - entity: sensor.pi_node_2_host_disk_usage
+                name: Disco %
+              - entity: sensor.pi_node_2_uptime
+                name: Uptime
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pi Node 3
+            icon: mdi:raspberry-pi
+            heading_style: title
+          - type: gauge
+            entity: sensor.pi_node_3_cpu_thermal_0_temperature
+            name: CPU
+            min: 30
+            max: 80
+            needle: true
+            severity:
+              green: 0
+              yellow: 60
+              red: 70
+          - type: history-graph
+            entities:
+              - entity: sensor.pi_node_3_cpu_thermal_0_temperature
+            hours_to_show: 12
+          - type: entities
+            entities:
+              - entity: binary_sensor.pi_node_3_cliente
+                name: Online
+              - entity: sensor.pi_node_3_cpu_usage
+                name: CPU %
+              - entity: sensor.pi_node_3_memory_usage
+                name: RAM %
+              - entity: sensor.pi_node_3_containers_active
+                name: Containers
+              - entity: sensor.pi_node_3_host_disk_usage
+                name: Disco %
+              - entity: sensor.pi_node_3_uptime
+                name: Uptime
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pi Node 4
+            icon: mdi:raspberry-pi
+            heading_style: title
+          - type: gauge
+            entity: sensor.pi_node_4_cpu_thermal_0_temperature
+            name: CPU
+            min: 30
+            max: 80
+            needle: true
+            severity:
+              green: 0
+              yellow: 60
+              red: 70
+          - type: history-graph
+            entities:
+              - entity: sensor.pi_node_4_cpu_thermal_0_temperature
+            hours_to_show: 12
+          - type: entities
+            entities:
+              - entity: binary_sensor.pi_node_4_cliente
+                name: Online
+              - entity: sensor.pi_node_4_cpu_usage
+                name: CPU %
+              - entity: sensor.pi_node_4_memory_usage
+                name: RAM %
+              - entity: sensor.pi_node_4_containers_active
+                name: Containers
+              - entity: sensor.pi_node_4_host_disk_usage
+                name: Disco %
+              - entity: sensor.pi_node_4_uptime
+                name: Uptime
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pi Node 5
+            icon: mdi:raspberry-pi
+            heading_style: title
+          - type: gauge
+            entity: sensor.192_168_1_105_cpu_thermal_0_temperature
+            name: CPU
+            min: 30
+            max: 80
+            needle: true
+            severity:
+              green: 0
+              yellow: 60
+              red: 70
+          - type: history-graph
+            entities:
+              - entity: sensor.192_168_1_105_cpu_thermal_0_temperature
+            hours_to_show: 12
+          - type: entities
+            entities:
+              - entity: binary_sensor.pi_node_5_cliente
+                name: Online
+              - entity: sensor.192_168_1_105_cpu_usage
+                name: CPU %
+              - entity: sensor.192_168_1_105_memory_usage
+                name: RAM %
+              - entity: sensor.192_168_1_105_containers_active
+                name: Containers
+              - entity: sensor.192_168_1_105_host_disk_usage
+                name: Disco %
+              - entity: sensor.192_168_1_105_uptime
+                name: Uptime
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Media Server (.110)
+            icon: mdi:database
+          - type: gauge
+            entity: sensor.192_168_1_110_acpitz_0_temperature
+            name: CPU
+            min: 30
+            max: 80
+            needle: true
+            severity:
+              green: 0
+              yellow: 55
+              red: 65
+          - type: history-graph
+            entities:
+              - entity: sensor.192_168_1_110_acpitz_0_temperature
+            hours_to_show: 12
+          - type: entities
+            entities:
+              - entity: sensor.192_168_1_110_cpu_usage
+                name: CPU %
+              - entity: sensor.192_168_1_110_memory_usage
+                name: RAM %
+              - entity: sensor.192_168_1_110_containers_active
+                name: Containers
+              - entity: sensor.192_168_1_110_etc_hostname_disk_usage
+                name: Disco %
+              - entity: sensor.192_168_1_110_uptime
+                name: Uptime
