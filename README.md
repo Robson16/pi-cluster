@@ -174,7 +174,39 @@ Serviços principais esperados:
 
 ---
 
-# 📁 Armazenamento
+# � Label Mapping & Constraints
+
+## ✅ Serviços com Labels Corretamente Alinhados
+
+| Stack | Serviço | Label Constraint | Nó Alvo |
+|-------|---------|------------------|--------|
+| `backup` | kopia | `role_storage == true` | pi-node-5 |
+| `database` | mariadb | `role_database == true` | pi-node-5 |
+| `database` | adminer | `role_database == true` | pi-node-5 |
+| `dns` | pihole_primary | `role_dns == primary` | pi-node-3 |
+| `dns` | pihole_secondary | `role_dns == secondary` | pi-node-4 |
+| `dns` | orbital-sync | `role_dns == sync` | pi-node-5 |
+| `iot` | mosquitto | `role_mqtt == true` | pi-node-5 |
+| `iot` | homeassistant | `role_homeassistant == true` | pi-node-5 |
+| `proxy` | nginx | `role_proxy == true` | pi-node-3, 4, 5 |
+
+## ⚠️ Serviços sem Constraints de Label
+
+Os seguintes serviços podem rodar em qualquer nó e **não possuem** constraints de placement específicas:
+
+| Stack | Serviço | Tipo | Observação |
+|-------|---------|------|-----------|
+| `music` | navidrome | Sem constraint | Pode rodar em qualquer nó |
+| `network` | cloudflared | Sem constraint | Pode rodar em qualquer nó |
+| `uptime` | kuma | Sem constraint | Pode rodar em qualquer nó |
+| `monitor` | dozzle, glances, node-exporter, cadvisor | `mode: global` | Rode em todos os nós |
+| `monitor` | visualizer, prometheus, grafana | `node.role == manager` | Requer nó manager |
+| `portainer` | agent | `mode: global` | Rode em todos os nós |
+| `portainer` | portainer | `node.role == manager` | Requer nó manager |
+
+---
+
+# �📁 Armazenamento
 
 ## Estratégia
 
@@ -191,6 +223,18 @@ Toda persistência utiliza:
 ## 🧠 Redes
 
 A maioria das stacks usa a rede externa `proxy-net`.
+
+Antes de implantar as stacks, crie a rede swarm overlay se ela não existir:
+
+```sh
+docker network create --driver overlay proxy-net
+```
+
+Se você estiver usando a variável de ambiente `PROXY_NETWORK`, crie a rede com esse nome:
+
+```sh
+PROXY_NETWORK=proxy-net sh scripts/create-proxy-network.sh
+```
 
 O `portainer` também usa a rede overlay `portainer_agent_network`.
 

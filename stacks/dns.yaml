@@ -38,6 +38,8 @@ services:
       resources:
         limits:
           memory: 250M
+        reservations:
+          memory: 128M
 
   pihole_secondary:
     image: pihole/pihole:latest
@@ -76,6 +78,8 @@ services:
       resources:
         limits:
           memory: 250M
+        reservations:
+          memory: 128M
 
   orbital-sync:
     image: mattwebbio/orbital-sync:latest
@@ -98,6 +102,8 @@ services:
       resources:
         limits:
           memory: 128M
+        reservations:
+          memory: 64M
 
 volumes:
   pihole_pri_config:

@@ -29,7 +29,7 @@ services:
       replicas: 1
       placement:
         constraints:
-          - node.labels.storage == true
+          - node.labels.role_storage == true
       restart_policy:
         condition: on-failure
       resources:

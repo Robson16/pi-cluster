@@ -7,18 +7,13 @@ services:
       - proxy-net
     environment:
       - TZ=${TZ}
-      - ND_BASEURL=${ND_BASEURL}
       - ND_LOGLEVEL=${ND_LOGLEVEL}
       - ND_SESSIONTIMEOUT=${ND_SESSIONTIMEOUT}
       - ND_SCANSCHEDULE=${ND_SCANSCHEDULE}
+      - ND_DBTYPE=sqlite
       - ND_LASTFM_ENABLED=${ND_LASTFM_ENABLED}
       - ND_LASTFM_APIKEY=${ND_LASTFM_APIKEY}
       - ND_LASTFM_SECRET=${ND_LASTFM_SECRET}
-    ports:
-      - target: 4533
-        published: 4533
-        protocol: tcp
-        mode: ingress
     volumes:
       - navidrome_data:/data
       - nas_musicas:/music
@@ -28,10 +23,9 @@ services:
         condition: on-failure
       resources:
         limits:
-          memory: 350M
+          memory: 512M
         reservations:
           memory: 128M
-
 volumes:
   navidrome_data:
     driver: local
@@ -45,7 +39,6 @@ volumes:
       type: nfs
       o: "addr=${NFS_MEDIA_SERVER},ro,nfsvers=3,nolock,soft,async"
       device: ":${NFS_MUSIC_SHARE_PATH}"
-
 networks:
   proxy-net:
     external: true
