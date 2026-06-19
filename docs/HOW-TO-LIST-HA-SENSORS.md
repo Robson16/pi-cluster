@@ -65,7 +65,7 @@ curl -s -H "Authorization: Bearer SEU_TOKEN_AQUI" \
 ## Exemplo rápido
 
 ```bash
-ssh pi@192.168.1.50
+ssh pi@<IP_DO_RASPBERRY_PI>
 curl -s -H "Authorization: Bearer SEU_TOKEN_AQUI" \
   -H "Content-Type: application/json" \
   http://localhost:8123/api/states | \
