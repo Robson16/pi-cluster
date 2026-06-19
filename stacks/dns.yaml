@@ -28,6 +28,21 @@ services:
         mode: host
     cap_add:
       - NET_ADMIN
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "dig",
+          "+short",
+          "+norecurse",
+          "+retry=0",
+          "@127.0.0.1",
+          "pi.hole",
+        ]
+      interval: 60s
+      timeout: 20s
+      retries: 5
+      start_period: 300s
     deploy:
       replicas: 1
       placement:
@@ -35,11 +50,6 @@ services:
           - node.labels.role_dns == primary
       restart_policy:
         condition: on-failure
-      resources:
-        limits:
-          memory: 250M
-        reservations:
-          memory: 128M
 
   pihole_secondary:
     image: pihole/pihole:latest
@@ -68,6 +78,21 @@ services:
         mode: host
     cap_add:
       - NET_ADMIN
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "dig",
+          "+short",
+          "+norecurse",
+          "+retry=0",
+          "@127.0.0.1",
+          "pi.hole",
+        ]
+      interval: 60s
+      timeout: 20s
+      retries: 5
+      start_period: 300s
     deploy:
       replicas: 1
       placement:
@@ -75,11 +100,6 @@ services:
           - node.labels.role_dns == secondary
       restart_policy:
         condition: on-failure
-      resources:
-        limits:
-          memory: 250M
-        reservations:
-          memory: 128M
 
   orbital-sync:
     image: mattwebbio/orbital-sync:latest
@@ -99,37 +119,32 @@ services:
           - node.labels.role_dns == sync
       restart_policy:
         condition: on-failure
-      resources:
-        limits:
-          memory: 128M
-        reservations:
-          memory: 64M
 
 volumes:
   pihole_pri_config:
     driver: local
     driver_opts:
-      type: nfs
-      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
-      device: ":${PIHOLE_PRI_CONFIG_PATH}"
+      type: none
+      o: bind
+      device: "${PIHOLE_PRI_CONFIG_PATH}"
   dnsmasq_pri_config:
     driver: local
     driver_opts:
-      type: nfs
-      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
-      device: ":${PIHOLE_PRI_DNSMASQ_PATH}"
+      type: none
+      o: bind
+      device: "${PIHOLE_PRI_DNSMASQ_PATH}"
   pihole_sec_config:
     driver: local
     driver_opts:
-      type: nfs
-      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
-      device: ":${PIHOLE_SEC_CONFIG_PATH}"
+      type: none
+      o: bind
+      device: "${PIHOLE_SEC_CONFIG_PATH}"
   dnsmasq_sec_config:
     driver: local
     driver_opts:
-      type: nfs
-      o: "addr=${NFS_SERVER},rw,nfsvers=3,nolock,soft,async"
-      device: ":${PIHOLE_SEC_DNSMASQ_PATH}"
+      type: none
+      o: bind
+      device: "${PIHOLE_SEC_DNSMASQ_PATH}"
 
 networks:
   proxy-net:
